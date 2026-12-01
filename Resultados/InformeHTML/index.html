@@ -1,0 +1,41 @@
+﻿<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>Informe de pruebas Selenium</title>
+<style>
+body { font-family: Arial; margin: 40px; background: #f4f6f9; color: #333; }
+h1 { color: #243b53; }
+.resumen { display: flex; gap: 15px; margin: 25px 0; }
+.tarjeta { background: white; padding: 20px; border-radius: 8px; flex: 1; text-align: center; }
+.numero { font-size: 30px; font-weight: bold; }
+table { width: 100%; border-collapse: collapse; background: white; }
+th, td { padding: 14px; border: 1px solid #ddd; text-align: left; }
+th { background: #243b53; color: white; }
+</style>
+</head>
+<body>
+<h1>Informe de pruebas automatizadas - Selenium</h1>
+<p>Proyecto: GestionEstudiantes</p>
+<p>Framework: MSTest | Automatizacion: Selenium WebDriver</p>
+
+<div class="resumen">
+<div class="tarjeta">Total de pruebas<div class="numero">7</div></div>
+<div class="tarjeta">Aprobadas<div class="numero" style="color:green">7</div></div>
+<div class="tarjeta">Fallidas<div class="numero" style="color:red">0</div></div>
+<div class="tarjeta">Omitidas<div class="numero">0</div></div>
+</div>
+
+<h2>Detalle de las pruebas</h2>
+<table>
+<tr><th>Nombre de la prueba</th><th>Resultado</th><th>Duracion</th></tr>
+<tr><td>RegistrarEstudiante_ConDatosValidos</td><td style='color:#198754;font-weight:bold'>Passed</td><td>00:00:07.7730811</td></tr>
+<tr><td>EliminarEstudiante_ConDatosValidos</td><td style='color:#198754;font-weight:bold'>Passed</td><td>00:00:08.2550195</td></tr>
+<tr><td>EditarEstudiante_ConDatosValidos</td><td style='color:#198754;font-weight:bold'>Passed</td><td>00:00:07.6731729</td></tr>
+<tr><td>IniciarSesion_ConCredencialesValidas</td><td style='color:#198754;font-weight:bold'>Passed</td><td>00:00:07.6070249</td></tr>
+<tr><td>CerrarSesion_ConUsuarioAutenticado</td><td style='color:#198754;font-weight:bold'>Passed</td><td>00:00:07.4921116</td></tr>
+<tr><td>IniciarSesion_ConContrasenaIncorrecta</td><td style='color:#198754;font-weight:bold'>Passed</td><td>00:00:07.6731710</td></tr>
+<tr><td>AbrirAplicacion_GestionEstudiantes</td><td style='color:#198754;font-weight:bold'>Passed</td><td>00:00:07.0057411</td></tr>
+</table>
+</body>
+</html>
