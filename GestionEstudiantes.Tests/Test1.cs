@@ -1,7 +1,7 @@
-﻿using Microsoft.VisualStudio.TestTools.UnitTesting;
+
+using Microsoft.VisualStudio.TestTools.UnitTesting;
 using OpenQA.Selenium;
 using OpenQA.Selenium.Edge;
-using OpenQA.Selenium.Interactions;
 using OpenQA.Selenium.Support.UI;
 using System;
 using System.IO;
@@ -71,7 +71,6 @@ namespace GestionEstudiantes.Tests
         // Método auxiliar para iniciar sesión
         private void IniciarSesion()
         {
-            // Abrir la página principal, que muestra el login
             driver.Navigate().GoToUrl(Url);
 
             driver.FindElement(By.Id("Correo"))
@@ -92,6 +91,63 @@ namespace GestionEstudiantes.Tests
             espera.Until(d =>
                 d.Url.Contains("/Estudiantes/Index")
             );
+        }
+
+        // Método auxiliar para hacer clic cuando el elemento esté libre
+        private void HacerClicCuandoEsteDisponible(
+            By localizador,
+            WebDriverWait espera)
+        {
+            espera.Until(d =>
+            {
+                try
+                {
+                    IWebElement elemento = d.FindElement(localizador);
+
+                    if (!elemento.Displayed || !elemento.Enabled)
+                        return false;
+
+                    // Llevar el elemento al centro de la pantalla
+                    ((IJavaScriptExecutor)d).ExecuteScript(
+                        "arguments[0].scrollIntoView({block:'center', inline:'center'});",
+                        elemento
+                    );
+
+                    // Comprobar si otro elemento está bloqueando el clic
+                    bool estaLibre = (bool)((IJavaScriptExecutor)d)
+                        .ExecuteScript(
+                            @"
+                            const elemento = arguments[0];
+                            const rect = elemento.getBoundingClientRect();
+
+                            const x = rect.left + rect.width / 2;
+                            const y = rect.top + rect.height / 2;
+
+                            const elementoDebajo = document.elementFromPoint(x, y);
+
+                            return elementoDebajo === elemento ||
+                                   elemento.contains(elementoDebajo);
+                            ",
+                            elemento
+                        );
+
+                    if (!estaLibre)
+                        return false;
+
+                    // Realizar el clic normal de Selenium
+                    elemento.Click();
+
+                    return true;
+                }
+                catch (ElementClickInterceptedException)
+                {
+                    return false;
+                }
+                catch (StaleElementReferenceException)
+                {
+                    return false;
+                }
+            });
         }
 
         // PRUEBA 1: Abrir la aplicación
@@ -199,7 +255,6 @@ namespace GestionEstudiantes.Tests
         }
 
         // PRUEBA 5: Editar un estudiante con datos válidos
-
         [TestMethod]
         public void EditarEstudiante_ConDatosValidos()
         {
@@ -207,7 +262,7 @@ namespace GestionEstudiantes.Tests
 
             WebDriverWait espera = new WebDriverWait(
                 driver,
-                TimeSpan.FromSeconds(10)
+                TimeSpan.FromSeconds(15)
             );
 
             // Crear un estudiante exclusivo para esta prueba
@@ -235,27 +290,51 @@ namespace GestionEstudiantes.Tests
                 By.CssSelector("input[type='submit'][value='Create']")
             ).Click();
 
-            // Buscar el estudiante recién creado
+            // Esperar a que aparezca el estudiante recién creado
+            espera.Until(d =>
+                d.FindElements(
+                    By.XPath("//tr[td[contains(.,'" + matricula + "')]]")
+                ).Count > 0
+            );
+
+            // Entrar a editar el estudiante
             IWebElement fila = espera.Until(d =>
                 d.FindElement(
                     By.XPath("//tr[td[contains(.,'" + matricula + "')]]")
                 )
             );
 
-            // Entrar a editar
-            fila.FindElement(By.LinkText("Edit")).Click();
+            HacerClicCuandoEsteDisponible(
+                By.XPath(
+                    "//tr[td[contains(.,'" + matricula + "')]]//a[contains(.,'Edit')]"
+                ),
+                espera
+            );
 
-            IWebElement nombre = driver.FindElement(By.Id("Nombre"));
+            // Esperar a que cargue el formulario
+            IWebElement nombre = espera.Until(d =>
+            {
+                IWebElement campo = d.FindElement(By.Id("Nombre"));
+
+                return campo.Displayed && campo.Enabled
+                    ? campo
+                    : null;
+            });
+
+            // Modificar el nombre
             nombre.Clear();
             nombre.SendKeys("Estudiante Editado");
 
+            // Modificar el apellido
             IWebElement apellido = driver.FindElement(By.Id("Apellido"));
             apellido.Clear();
             apellido.SendKeys("Selenium Test");
 
-            driver.FindElement(
-                By.CssSelector("input[type='submit'][value='Save']")
-            ).Click();
+            // Guardar los cambios: esperar a que Save esté disponible
+            HacerClicCuandoEsteDisponible(
+                By.CssSelector("input[type='submit'][value='Save']"),
+                espera
+            );
 
             // Comprobar que los cambios se guardaron
             bool estudianteEditado = espera.Until(d =>
@@ -274,10 +353,7 @@ namespace GestionEstudiantes.Tests
             );
         }
 
-
         // PRUEBA 6: Eliminar un estudiante con datos válidos
-
-
         [TestMethod]
         public void EliminarEstudiante_ConDatosValidos()
         {
@@ -322,7 +398,7 @@ namespace GestionEstudiantes.Tests
                 )
             );
 
-            // Obtener la dirección del enlace Delete de esa fila
+            // Obtener la dirección del enlace Delete
             IWebElement enlaceEliminar = fila.FindElement(
                 By.LinkText("Delete")
             );
@@ -334,7 +410,7 @@ namespace GestionEstudiantes.Tests
                 "No se encontró la dirección de eliminación."
             );
 
-            // Abrir directamente la página de confirmación
+            // Abrir la página de confirmación
             driver.Navigate().GoToUrl(urlEliminar);
 
             espera.Until(d =>
@@ -372,8 +448,6 @@ namespace GestionEstudiantes.Tests
             );
         }
 
-
-
         // PRUEBA 7: Cerrar sesión y comprobar que el acceso esté protegido
         [TestMethod]
         public void CerrarSesion_ConUsuarioAutenticado()
@@ -396,7 +470,7 @@ namespace GestionEstudiantes.Tests
             // Cerrar sesión
             botonCerrarSesion.Click();
 
-            // La aplicación redirige a la página principal
+            // Esperar la redirección a la página principal
             espera.Until(d =>
                 d.Url.TrimEnd('/') == Url.TrimEnd('/')
             );
